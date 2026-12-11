@@ -373,6 +373,48 @@ void main() {
     await expectLater(records.list(), throwsA(same(failure)));
   });
 
+  test('uses the CLI sentinels for null and existence filters', () async {
+    var queries = 0;
+    final client = _client((request) {
+      queries++;
+      expect(_path(request), 'entities/articles/items');
+      expect(request.url.queryParameters, {
+        'page': '1',
+        'published_at': 'NULL:',
+        'archived_at': 'NNULL:',
+        'author': 'EXISTS:',
+        'editor': 'NOT_EXISTS:',
+      });
+      return _json(_page([]));
+    });
+    await _signIn(client);
+    final articles = client.records.jsonEntity('articles');
+    const published = AnythinkField<String>('published_at');
+    expect(
+      (await articles.list(
+        query: AnythinkRecordQuery(
+          filters: [
+            published.isNull(),
+            AnythinkFilter.isNotNull('archived_at'),
+            const AnythinkField<int>('author').exists(),
+            AnythinkFilter.doesNotExist('editor'),
+          ],
+        ),
+      )).items,
+      isEmpty,
+    );
+    await expectLater(
+      articles.list(
+        query: AnythinkRecordQuery(
+          filters: [published.isNull(), published.notEqualTo('2026-01-01')],
+        ),
+      ),
+      throwsArgumentError,
+    );
+    expect(() => published.equalTo('nnull:'), throwsArgumentError);
+    expect(queries, 1);
+  });
+
   test(
     'search uses its own wire grammar and models facets and similar hits',
     () async {
@@ -568,6 +610,46 @@ void main() {
     await client.files.move(17, folderId: null);
     await expectLater(client.files.move(17, folderId: -1), throwsArgumentError);
     expect(moves, [2, 0]);
+  });
+
+  test('file metadata updates are partial and reprobes are queued', () async {
+    var writes = 0;
+    final client = _client((request) {
+      expect(request.headers['authorization'], _bearer);
+      switch ((_path(request), request.method)) {
+        case ('files/17', 'GET'):
+          return _json({
+            ..._file,
+            'description': 'Product photo',
+            'alt_text': 'Blue mug',
+            'tags': 'shop,catalog',
+            'custom_metadata': '{"source":"app"}',
+          });
+        case ('files/17', 'PUT'):
+          writes++;
+          expect(jsonDecode(request.body), {
+            'alt_text': '',
+            'tags': 'shop,updated',
+          });
+          return http.Response('', 204);
+        case ('files/17/reprobe', 'POST'):
+          writes++;
+          expect(request.body, isEmpty);
+          return http.Response('', 202);
+        default:
+          fail('Unexpected file request');
+      }
+    });
+    await _signIn(client);
+    final file = await client.files.get(17);
+    expect(file.description, 'Product photo');
+    expect(file.altText, 'Blue mug');
+    expect(file.tags, 'shop,catalog');
+    expect(file.customMetadata, '{"source":"app"}');
+    await client.files.updateMetadata(17, altText: '', tags: 'shop,updated');
+    await client.files.reprobe(17);
+    await expectLater(client.files.updateMetadata(17), throwsArgumentError);
+    expect(writes, 2);
   });
 
   test(

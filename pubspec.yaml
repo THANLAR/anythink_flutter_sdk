@@ -1,6 +1,6 @@
 name: anythink_flutter_sdk
 description: Unofficial Anythink Cloud SDK for Dart and Flutter with user authentication, typed records, file uploads, search, workflows, integrations, payments, and push actions.
-version: 0.1.0
+version: 0.2.0
 repository: https://github.com/THANLAR/anythink_flutter_sdk
 issue_tracker: https://github.com/THANLAR/anythink_flutter_sdk/issues
 topics:

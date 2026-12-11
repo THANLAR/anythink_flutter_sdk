@@ -11,12 +11,25 @@ final class AnythinkConnection {
       isEnabled = json['is_enabled'] as bool,
       connectedAt = _timestamp(json['connected_at']);
 
+  /// The project identifier used to update or disconnect this connection.
   final String id;
+
+  /// The ID of the project user who owns the connection.
   final int userId;
+
+  /// The display name chosen for the connection.
   final String name;
+
+  /// The provider identifier reported by the server, if present.
   final String? provider;
+
+  /// The integration definition ID associated with the connection.
   final String definitionId;
+
+  /// Whether the connection is enabled.
   final bool isEnabled;
+
+  /// The UTC time the connection was established, if reported.
   final DateTime? connectedAt;
 }
 

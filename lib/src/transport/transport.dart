@@ -215,7 +215,8 @@ final class ProjectResponse {
   Object? json() {
     if (_bytes.isEmpty) return null;
     try {
-      return jsonDecode(utf8.decode(_bytes));
+      final text = utf8.decode(_bytes);
+      return text.trim().isEmpty ? null : jsonDecode(text);
     } on FormatException {
       throw AnythinkException(AnythinkErrorKind.protocol, statusCode: status);
     }
@@ -235,18 +236,31 @@ final class ProjectResponse {
       // Error responses can also be text, empty, or non-UTF-8.
     }
     final fields = detail is Map<String, Object?> ? detail : null;
-    final trace = fields?['traceId'] ?? _headers['x-request-id'];
     return AnythinkException(
       AnythinkErrorKind.http,
       statusCode: status,
       traceId:
-          trace is String && RegExp(r'^[a-zA-Z0-9:._-]{1,128}$').hasMatch(trace)
-          ? trace
-          : null,
+          _traceId(fields?['traceId']) ?? _traceId(_headers['x-request-id']),
       retryAfter:
           _retryAfter(_headers['retry-after'], now) ??
-          _seconds(fields?['retry_after']),
+          _seconds(fields?['retry_after']) ??
+          _rateLimitReset(now),
     );
+  }
+
+  static final _traceIdPattern = RegExp(r'^[a-zA-Z0-9:._-]{1,128}$');
+
+  String? _traceId(Object? value) =>
+      value is String && _traceIdPattern.hasMatch(value) ? value : null;
+
+  Duration? _rateLimitReset(DateTime now) {
+    if (status != 429) return null;
+    final reset = int.tryParse(_headers['x-ratelimit-reset']?.trim() ?? '');
+    if (reset == null) return null;
+    // Match the CLI: small values are delay seconds, larger ones are Unix time.
+    if (reset <= 1000000000) return _seconds(reset);
+    final delay = reset - now.millisecondsSinceEpoch / 1000;
+    return delay.isNegative ? Duration.zero : _seconds(delay);
   }
 
   Duration? _retryAfter(String? header, DateTime now) {

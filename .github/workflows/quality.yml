@@ -38,18 +38,30 @@ jobs:
         run: dart test --platform chrome --reporter expanded
       - if: matrix.sdk == 'stable'
         run: dart test --platform chrome --compiler dart2wasm --reporter expanded
-      - name: Check pub.dev score (Pana)
+      - name: Require full pub.dev score and API documentation
         if: matrix.sdk == 'stable'
         run: |
           package_snapshot=$(mktemp -d)
           git archive HEAD | tar -xf - -C "$package_snapshot"
           dart pub global activate pana 0.23.19
-          # Require the full score when a public homepage or repository is declared.
-          pana_threshold=10
-          if grep -Eq '^(homepage|repository):[[:space:]]*[^[:space:]#]' "$package_snapshot/pubspec.yaml"; then
-            pana_threshold=0
-          fi
-          dart pub global run pana --exit-code-threshold "$pana_threshold" "$package_snapshot"
+          pana_report=$(mktemp)
+          dart pub global run pana --json --exit-code-threshold 0 "$package_snapshot" > "$pana_report"
+          python3 - "$pana_report" <<'PY'
+          import json
+          import re
+          import sys
+
+          with open(sys.argv[1], encoding='utf-8') as file:
+              report = json.load(file)
+          section = next(s for s in report['report']['sections'] if s['id'] == 'documentation')
+          match = re.search(r'(\d+) out of (\d+) API elements', section['summary'])
+          if match is None:
+              sys.exit('Pana did not report public API documentation coverage.')
+          documented, total = map(int, match.groups())
+          print(f'API documentation coverage: {documented}/{total}')
+          if not total or documented != total:
+              sys.exit('Every public API element must have Dartdoc.')
+          PY
       - if: matrix.sdk == 'stable'
         run: dart doc
 

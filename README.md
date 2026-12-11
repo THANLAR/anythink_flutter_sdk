@@ -59,6 +59,7 @@ Use a project user whose app role has API access and `tasks:read`. Keep credenti
 
 | Resource | Contents |
 | --- | --- |
+| [Dart API reference](https://pub.dev/documentation/anythink_flutter_sdk/latest/) | Classes, methods, parameters, errors, and models |
 | [API guide](doc/api-guide.md) | Typed record schemas and filters, sessions, file handoff, payments, and error handling |
 | [API coverage matrix](doc/api-coverage.md) | Supported routes, credentials, upstream evidence, and boundaries |
 | [Release-readiness report](doc/release-readiness.md) | Fixture-backed checks, hosted verification, and adoption gates |

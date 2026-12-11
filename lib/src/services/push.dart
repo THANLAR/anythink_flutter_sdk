@@ -1,15 +1,33 @@
 part of '../client.dart';
 
-enum AnythinkPushProvider { fcm, webPush }
+/// The delivery provider associated with a device registration.
+enum AnythinkPushProvider {
+  /// Firebase Cloud Messaging for a native app registration token.
+  fcm,
 
-enum AnythinkPushActionResult { received, duplicate }
+  /// The browser's Web Push subscription.
+  webPush,
+}
 
+/// The server's acknowledgement of a notification action.
+enum AnythinkPushActionResult {
+  /// The server accepted a new action event.
+  received,
+
+  /// The server already received this signed action.
+  duplicate,
+}
+
+/// The acknowledgement returned after registering a device for push messages.
 final class AnythinkPushDevice {
   AnythinkPushDevice._(AnythinkJson json)
     : id = json['id'] as int,
       registeredAt = DateTime.parse(json['registered_at'] as String).toUtc();
 
+  /// The numeric ID assigned to the registered device.
   final int id;
+
+  /// The UTC registration timestamp returned by Anythink.
   final DateTime registeredAt;
 }
 

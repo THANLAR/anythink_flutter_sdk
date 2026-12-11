@@ -1,5 +1,19 @@
 # CLI and REST contract audit
 
+## 0.2.0 follow-up
+
+The Dart release was reviewed against Anythink CLI revision `3b793cf`. The SDK models application-facing routes for project users and public readers. The CLI also handles developer and operator tasks under separate credentials.
+
+| Area | Disposition |
+| --- | --- |
+| HTTP and authentication | Matched the CLI's whitespace-only response handling and rate-limit reset hints. The SDK keeps defensive project URL confinement, redacted diagnostics, body limits, disabled redirects, and single-flight refresh. CLI transfer tokens, stored profiles, API keys, and billing account sessions remain operator features. Password-change and registration differences between the REST guide and TypeScript remain open. [HTTP client](https://github.com/anythink-cloud/anythink-cli/blob/3b793cf800d47255a8e56b0840859ccf05174016/src/Client/HttpApiClient.cs) |
+| Generated records | Added the four null and presence sentinels from the CLI wire tests. Kept the public REST form for same-field ranges. A null or presence filter must stand alone on its field because combining it would require the CLI-specific suffix encoding. Project schema, JSONB and relationship values remain project-dependent. [Query fixtures](https://github.com/anythink-cloud/anythink-cli/blob/3b793cf800d47255a8e56b0840859ccf05174016/tests/ListItemsQueryTests.cs) |
+| Files | Added user-scoped metadata updates and the documented reprobe action. The CLI model provides the text representation of custom metadata. Remote URL ingestion, project migrations and field-scoped uploads have separate security or visibility behavior. [File model](https://github.com/anythink-cloud/anythink-cli/blob/3b793cf800d47255a8e56b0840859ccf05174016/project-importers/Models/TargetModels.cs#L181-L194) · [Files guide](https://docs.anythink.cloud/guides/database/files) |
+| Search, workflows and integrations | Kept application search, named workflow invocation, and user-owned integration lifecycle. Index rebuild, workflow authoring and job history, OAuth provider configuration, shared connections, and secret-backed execution belong in operator tooling. |
+| Payments and push | Kept subscriber-facing reads and Apple verification, offer redemption, and signed app push actions. Billing, subscription mutations, provider onboarding and credential handling use separate operator authority. Configured Apple, Google and push delivery remain unverified. |
+
+The Dart tests assert methods, URL parameters, credentials, status handling, and response decoding against local fixtures. Hosted behavior remains unverified because Anythink project activation requires payment.
+
 Reviewed on 10 December 2026. CLI source and HTTP fixtures describe what the reference client sends and accepts. The public docs describe the intended platform contract. This audit compares the two for shared transport, records, search, workflows, and management. [CLI checkout `3b793cf`](https://github.com/anythink-cloud/anythink-cli/tree/3b793cf800d47255a8e56b0840859ccf05174016), [Anythink documentation](https://docs.anythink.cloud/).
 
 ## How to interpret the reference

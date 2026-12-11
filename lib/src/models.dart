@@ -31,29 +31,64 @@ final class AnythinkProject {
 
   const AnythinkProject._(this.id, this.origin);
 
+  /// The numeric Org ID, preserved as text for use in project URLs.
   final String id;
+
+  /// The normalized HTTPS scheme, host and port of the project API.
   final Uri origin;
 
   /// Canonical project root, suitable for comparing session scopes.
   Uri get baseUri => origin.replace(pathSegments: ['org', id]);
 }
 
-enum AnythinkAuthMode { anonymous, signedIn }
+/// Selects the authority for a project-relative JSON request.
+enum AnythinkAuthMode {
+  /// Sends the request without a session or bearer token.
+  anonymous,
 
-enum AnythinkMethod { get, post, put, patch, delete }
+  /// Requires an active project-user session.
+  signedIn,
+}
+
+/// HTTP methods accepted by the generic project JSON API.
+enum AnythinkMethod {
+  /// Reads a resource. A body is disallowed.
+  get,
+
+  /// Creates a resource or invokes an action.
+  post,
+
+  /// Updates a resource according to the route's contract.
+  put,
+
+  /// Sends a partial update to an endpoint that supports PATCH.
+  patch,
+
+  /// Deletes a resource according to the route's contract.
+  delete,
+}
 
 /// The provider that issued the native credential presented to Anythink.
-enum AnythinkIdentityProvider { apple, google }
+enum AnythinkIdentityProvider {
+  /// Sign in with Apple.
+  apple,
+
+  /// Google Sign-In.
+  google,
+}
 
 /// A snapshot of the local session. The server decides request authorization.
 final class AnythinkSession {
+  /// Creates a snapshot for the supplied access-token expiry.
   const AnythinkSession({required this.expiresAt});
 
+  /// When the current access token expires. The SDK can refresh it earlier.
   final DateTime expiresAt;
 }
 
 /// The current project's user, as returned by the profile endpoint.
 final class AnythinkUser {
+  /// Decodes a current-user REST object. Its numeric user ID is required.
   AnythinkUser.fromJson(Map<String, Object?> json)
     : id = json['id'] as int,
       gid = json['gid'] as String?,
@@ -76,15 +111,28 @@ final class AnythinkUser {
         _ => throw const FormatException('Invalid user permissions.'),
       };
 
+  /// The numeric user ID inside the project.
   final int id;
 
   /// The user's globally unique ID, when returned by the server.
   final String? gid;
+
+  /// The email address returned by the project, if present.
   final String? email;
+
+  /// The user's given name, if present.
   final String? firstName;
+
+  /// The user's family name, if present.
   final String? lastName;
+
+  /// The ID of the assigned project role, if reported.
   final int? roleId;
+
+  /// The assigned project role's display name, if reported.
   final String? roleName;
+
+  /// Whether the account is active, if reported.
   final bool? isActive;
 
   /// Whether the user's role enables the project entity API, when reported.
@@ -92,42 +140,79 @@ final class AnythinkUser {
   /// Entity permissions, field permissions, and row access still apply.
   final bool? canAccessApi;
 
+  /// The provider identifier reported for the account, if present.
   final String? authProvider;
 
   /// Role information for UI purposes. The server enforces permissions.
   final List<AnythinkPermission>? permissions;
 }
 
+/// A project role permission returned by the current-user API.
 final class AnythinkPermission {
+  /// Decodes a permission object from the project API.
   AnythinkPermission.fromJson(Map<String, Object?> json)
     : name = json['name'] as String,
       description = json['description'] as String?,
       isActive = json['is_active'] as bool?;
 
+  /// The exact permission key used by the project, such as `orders:read`.
   final String name;
+
+  /// The server's display description, if present.
   final String? description;
+
+  /// Whether the server marks this permission active, if reported.
   final bool? isActive;
 }
 
+/// Failure categories exposed by the SDK.
 enum AnythinkErrorKind {
+  /// The project returned an unsuccessful HTTP status.
   http,
+
+  /// The transport failed before a complete response could be read.
   network,
+
+  /// A request exceeded the client's deadline.
   timeout,
+
+  /// The response did not match the route's expected shape or status.
   protocol,
+
+  /// A successful response exceeded the configured memory budget.
   responseTooLarge,
+
+  /// An upload source failed or supplied invalid bytes or length.
   uploadInput,
+
+  /// The session store failed or contained an invalid record.
   storage,
+
+  /// An operation needs a valid project-user session.
   signedOut,
+
+  /// The active session changed while an operation was pending.
   sessionChanged,
+
+  /// The server might have consumed a refresh token without returning a usable pair.
   refreshUncertain,
+
+  /// Another authentication operation prevents this one from proceeding.
   authBusy,
+
+  /// The current user does not own the requested integration connection.
   connectionNotOwned,
+
+  /// The active user differs from the user expected by the operation.
   accountMismatch,
+
+  /// The client was closed.
   closed,
 }
 
 /// An SDK failure with diagnostics that omit URLs, bodies and credentials.
 final class AnythinkException implements Exception {
+  /// Creates an SDK error containing only safe diagnostic fields.
   const AnythinkException(
     this.kind, {
     this.statusCode,
@@ -135,6 +220,7 @@ final class AnythinkException implements Exception {
     this.retryAfter,
   });
 
+  /// The class of failure the application can handle.
   final AnythinkErrorKind kind;
 
   /// The backend status, if the SDK received an HTTP response.
@@ -146,6 +232,7 @@ final class AnythinkException implements Exception {
   /// The server's suggested delay before another attempt, if available.
   final Duration? retryAfter;
 
+  /// Renders the error kind and HTTP status, with sensitive values omitted.
   @override
   String toString() {
     final status = statusCode;

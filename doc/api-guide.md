@@ -37,9 +37,21 @@ On writes, pass explicit field values and keep read and write shapes separate. F
 
 Build-time generation may be useful for larger projects once Anythink confirms stable schema and projection conventions. Project OpenAPI exports omit relevant operations and fields, and reading those exports requires extra permissions. A compact handwritten schema works with a regular user's token and keeps app-specific decoding explicit. [Project OpenAPI coverage](https://docs.anythink.cloud/guides/rest-api/project-api-docs)
 
+The SDK also supports the CLI's null sentinels and tests for the presence or absence of related records. Keep each null or presence condition on its own field. Conditions on other fields still combine normally.
+
+```dart
+const publishedAt = AnythinkField<String>('published_at');
+final query = AnythinkRecordQuery(
+  filters: [publishedAt.isNotNull(), AnythinkFilter.exists('author')],
+);
+final articles = await client.records.jsonEntity('articles').list(query: query);
+```
+
+The documented comma-separated range form stays available for comparisons on one field. [CLI filter tests](https://github.com/anythink-cloud/anythink-cli/blob/3b793cf800d47255a8e56b0840859ccf05174016/tests/ListItemsQueryTests.cs)
+
 ## Work with other project features
 
-- **Files.** Pass a stream and exact byte length to `files.upload`. Uploads are private by default. The SDK verifies byte counts and cancels the input on timeout or close. The browser client buffers multipart requests. Use `listFolders(recursive: true)` to build a folder picker from the returned parent IDs and `move` to place a file in a folder. To attach a file to a record, write its ID in the file field's array. Use `getDownloadLink` with a credential-free client or viewer and treat the short-lived URL as a credential. [Files guide](https://docs.anythink.cloud/guides/database/files)
+- **Files.** Pass a stream and exact byte length to `files.upload`. Uploads are private by default. The SDK verifies byte counts and cancels the input on timeout or close. The browser client buffers multipart requests. Use `listFolders(recursive: true)` to build a folder picker and `move` to place a file in a folder. Call `updateMetadata` for descriptions, alternative text, tags or custom metadata. Call `reprobe` to queue a fresh media inspection. To attach a file to a record, write its ID in the file field's array. Use `getDownloadLink` with a credential-free client or viewer and treat the short-lived URL as a credential. [Files guide](https://docs.anythink.cloud/guides/database/files)
 - **Search and workflows.** Use `search.query` with the search-specific filter expression or explicit public mode. `workflows.trigger` completes when the server queues the job. Give the app role only the intended trigger permission and have the workflow validate the authenticated user's access before side effects. [Search](https://docs.anythink.cloud/guides/database/search) · [Workflow API routes](https://docs.anythink.cloud/guides/rest-api/webhooks)
 - **Integrations.** Use `listMyConnections` to show owned connections and the app-facing methods to rename, pause or disconnect them. App-owned OAuth setup and provider secrets need their separately configured routes and trust boundaries. [User connections](https://docs.anythink.cloud/guides/integrations/user-connections)
 - **Payments.** Use `getOptions` for provider routing and `getEntitlement` at an intentional point in the app because evaluation can start a trial. Pass `subscriptionId` to `redeemOffer` when the offer targets a specific subscription. For Apple, capture the initiating user's numeric ID and use it as `expectedUserId` for verification or restore. Bind StoreKit's `appAccountToken` to that user's `gid` when initiating the purchase. Check `grantsAccess` on the verification result. [Entitlements](https://docs.anythink.cloud/guides/payments/offers-trials-and-entitlements) · [Apple verification](https://docs.anythink.cloud/guides/payments/apple-in-app-purchases)
@@ -48,6 +60,8 @@ Build-time generation may be useful for larger projects once Anythink confirms s
 ## Errors and dependency injection
 
 Catch `AnythinkException` and use `kind`, `statusCode`, `traceId`, and `retryAfter` for app feedback. A `403` can indicate permissions or quota. A record `404` can mean it is absent or hidden. Transport, malformed-protocol, and storage failures have distinct error kinds. Exceptions omit credentials, request URLs, and response text. Application decoders can also throw their own validation errors. [REST error semantics](https://docs.anythink.cloud/reference/rest-api#errors)
+
+When a request returns `429`, use `retryAfter` when available. The SDK checks `Retry-After`, then the response body's `retry_after`, then the CLI-compatible `X-RateLimit-Reset` hint. The SDK surfaces the wait and leaves application retries to the caller. [Reference HTTP client](https://github.com/anythink-cloud/anythink-cli/blob/3b793cf800d47255a8e56b0840859ccf05174016/src/Client/HttpApiClient.cs)
 
 Inject an HTTP client, clock, or session store for tests. A supplied HTTP client is borrowed. It must honor redirect controls, omit ambient credentials, and avoid replaying requests. In browsers, the default transport is available when the page and API have different origins. Same-origin browser deployments require an injected client configured to omit cookies. `requestJson` supports project-relative JSON routes using the same user or explicit anonymous authority. Set `retryUnauthorized: false` for legacy GET endpoints with side effects.
 

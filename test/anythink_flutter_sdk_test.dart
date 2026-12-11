@@ -879,6 +879,56 @@ void main() {
   });
 
   test(
+    'honors the CLI rate-limit reset hint and validates trace fallbacks',
+    () async {
+      final unixSeconds = _epoch.millisecondsSinceEpoch ~/ 1000;
+      final hints = [
+        (429, '12', '{}', const Duration(seconds: 12)),
+        (
+          429,
+          '${unixSeconds + 5}',
+          '{"traceId":"bad trace"}',
+          const Duration(seconds: 5),
+        ),
+        (429, '${unixSeconds - 5}', '{}', Duration.zero),
+        (429, '12', '{"retry_after":2}', const Duration(seconds: 2)),
+        (429, 'no timestamp', '{}', null),
+        (503, '12', '{}', null),
+      ];
+      for (final (code, header, body, wait) in hints) {
+        final client = _client(
+          (_) => http.Response(
+            body,
+            code,
+            headers: {
+              'x-ratelimit-reset': header,
+              'x-request-id': 'request-fixture',
+            },
+          ),
+        );
+        await expectLater(
+          client.requestJson(AnythinkMethod.get, [
+            'search',
+          ], authMode: AnythinkAuthMode.anonymous),
+          throwsA(
+            _error(AnythinkErrorKind.http, code)
+                .having((e) => e.retryAfter, 'retry hint', wait)
+                .having((e) => e.traceId, 'trace ID', 'request-fixture'),
+          ),
+        );
+      }
+    },
+  );
+
+  test('whitespace-only success is an empty generic JSON response', () async {
+    final client = _client((_) => http.Response(' \r\n\t ', 200));
+    final result = await client.requestJson(AnythinkMethod.get, [
+      'public-route',
+    ], authMode: AnythinkAuthMode.anonymous);
+    expect(result, isNull);
+  });
+
+  test(
     'close unblocks a request and retains ownership of an injected client',
     () async {
       final borrowed = _BorrowedClient();

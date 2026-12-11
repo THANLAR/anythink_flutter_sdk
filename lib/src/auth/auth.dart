@@ -78,6 +78,8 @@ final class AnythinkAuth {
     }
   }
 
+  /// Creates a session for this project's user using their email and password.
+  /// Clear an existing session with [signOut] before switching accounts.
   Future<AnythinkSession> signInWithPassword({
     required String email,
     required String password,
@@ -273,6 +275,7 @@ final class AnythinkAuth {
     );
   }
 
+  /// Confirms a project's email address with its verification token.
   Future<void> confirmEmail({
     required String email,
     required String token,
@@ -280,14 +283,17 @@ final class AnythinkAuth {
     await _post('confirm-email', body: {'email': email, 'token': token});
   }
 
+  /// Requests another verification message for a project user's email.
   Future<void> resendConfirmationEmail({required String email}) async {
     await _post('resend-confirm-email', query: {'email': email});
   }
 
+  /// Requests a password reset message for the supplied project email.
   Future<void> sendPasswordReset({required String email}) async {
     await _post('send-password-reset', query: {'email': email});
   }
 
+  /// Changes a password using the recovery token sent to the user's email.
   Future<void> confirmPasswordReset({
     required String email,
     required String token,

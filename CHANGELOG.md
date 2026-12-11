@@ -1,3 +1,13 @@
+## 0.2.0
+
+- Document the full public API, including enum values, error kinds, result fields, constructors, and session and payment behavior. CI now enforces 100% coverage using Pana.
+- Add null and existence filters using the reference CLI's wire syntax. Reject undocumented compound forms and ambiguous equality literals.
+- Add partial file metadata updates and background metadata reprobes. Read descriptions, alternative text, tags, and custom metadata from file responses.
+- Honor the CLI's `X-RateLimit-Reset` fallback for throttled requests. Fall back to a valid request ID header when the error body's trace ID is unusable.
+- Treat whitespace-only successful bodies as empty JSON responses, consistent with the reference CLI.
+
+API behavior in this release was verified with local fixtures and reference source. Live Anythink verification remains unavailable because project activation requires payment.
+
 ## 0.1.0
 
 Initial public release of the unofficial Anythink SDK for Dart and Flutter.

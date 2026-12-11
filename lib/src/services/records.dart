@@ -36,6 +36,18 @@ final class AnythinkField<T extends Object> {
   /// Matches records with one of the supplied values.
   AnythinkFilter oneOf(Iterable<T> values) =>
       AnythinkFilter(name, AnythinkFilterOperator.oneOf, values);
+
+  /// Matches records whose field value is null.
+  AnythinkFilter isNull() => AnythinkFilter.isNull(name);
+
+  /// Matches records whose field value is non-null.
+  AnythinkFilter isNotNull() => AnythinkFilter.isNotNull(name);
+
+  /// Matches records with at least one related record in this field.
+  AnythinkFilter exists() => AnythinkFilter.exists(name);
+
+  /// Matches records without related records in this field.
+  AnythinkFilter doesNotExist() => AnythinkFilter.doesNotExist(name);
 }
 
 /// Ordered filters for numeric fields.
@@ -57,20 +69,47 @@ extension AnythinkTextFilters on AnythinkField<String> {
 }
 
 /// Sort direction for record and file lists.
-enum AnythinkSortDirection { asc, desc }
+enum AnythinkSortDirection {
+  /// Sorts from lowest to highest.
+  asc,
+
+  /// Sorts from highest to lowest.
+  desc,
+}
 
 /// Operators in the record API's query grammar.
 enum AnythinkFilterOperator {
+  /// Compares the whole value for equality.
   equal(''),
+
+  /// Matches a different non-null value.
   notEqual('!'),
+
+  /// Matches values strictly greater than the operand.
   greaterThan('GT:'),
+
+  /// Matches values greater than or equal to the operand.
   atLeast('GTE:'),
+
+  /// Matches values strictly below the operand.
   lessThan('LT:'),
+
+  /// Matches values less than or equal to the operand.
   atMost('LTE:'),
+
+  /// Matches text containing the operand.
   contains('C:'),
+
+  /// Matches non-null text that does not contain the operand.
   notContains('NC:'),
+
+  /// Matches text with the supplied prefix.
   startsWith('SW:'),
+
+  /// Matches text with the supplied suffix.
   endsWith('EW:'),
+
+  /// Matches one of the supplied scalar values.
   oneOf('IN:');
 
   const AnythinkFilterOperator(this._prefix);
@@ -84,9 +123,23 @@ final class AnythinkFilter {
   /// Use scalar strings, booleans, or finite numbers. [AnythinkFilterOperator.oneOf]
   /// takes a nonempty iterable of these scalars. String literals must be
   /// nonempty and cannot contain commas.
-  AnythinkFilter(this.field, AnythinkFilterOperator operator, Object value)
-    : _operator = operator,
-      _value = _encode(operator, value) {
+  AnythinkFilter(String field, AnythinkFilterOperator operator, Object value)
+    : this._(field, operator, _encode(operator, value));
+
+  /// Builds a null-value condition using the CLI's `NULL:` syntax.
+  AnythinkFilter.isNull(String field) : this._(field, null, _nullToken);
+
+  /// Builds a non-null condition using the CLI's `NNULL:` syntax.
+  AnythinkFilter.isNotNull(String field) : this._(field, null, _notNullToken);
+
+  /// Matches rows with related records using the CLI's `EXISTS:` syntax.
+  AnythinkFilter.exists(String field) : this._(field, null, _existsToken);
+
+  /// Matches rows without related records using the CLI's `NOT_EXISTS:` syntax.
+  AnythinkFilter.doesNotExist(String field)
+    : this._(field, null, _notExistsToken);
+
+  AnythinkFilter._(this.field, this._operator, this._value) {
     _fieldName(field);
     if (_reserved.contains(field.toLowerCase())) {
       throw ArgumentError('Filter field conflicts with a paging or query key.');
@@ -95,7 +148,7 @@ final class AnythinkFilter {
 
   /// API field name or dotted relationship path.
   final String field;
-  final AnythinkFilterOperator _operator;
+  final AnythinkFilterOperator? _operator;
   final String _value;
 
   static const _reserved = {
@@ -107,6 +160,11 @@ final class AnythinkFilter {
     'group_scope',
   };
 
+  static const _nullToken = 'NULL:';
+  static const _notNullToken = 'NNULL:';
+  static const _existsToken = 'EXISTS:';
+  static const _notExistsToken = 'NOT_EXISTS:';
+
   static String _encode(AnythinkFilterOperator operator, Object value) {
     if (operator == AnythinkFilterOperator.oneOf) {
       if (value is! Iterable<Object> || value.isEmpty) {
@@ -115,11 +173,20 @@ final class AnythinkFilter {
       return 'IN:${value.map(_scalar).join(',')}';
     }
     final encoded = _scalar(value);
-    if (operator == AnythinkFilterOperator.equal &&
-        AnythinkFilterOperator.values
-            .skip(1)
-            .any((op) => encoded.toUpperCase().startsWith(op._prefix))) {
-      throw ArgumentError('The equality value starts with a filter operator.');
+    if (operator == AnythinkFilterOperator.equal) {
+      final upper = encoded.toUpperCase();
+      final prefixes = [
+        ...AnythinkFilterOperator.values.skip(1).map((op) => op._prefix),
+        _nullToken,
+        _notNullToken,
+        _existsToken,
+        _notExistsToken,
+      ];
+      if (prefixes.any(upper.startsWith)) {
+        throw ArgumentError(
+          'The equality value starts with a filter operator.',
+        );
+      }
     }
     return '${operator._prefix}$encoded';
   }
@@ -195,11 +262,12 @@ final class AnythinkRecordQuery {
       if (entry.value.length > 1 &&
           entry.value.any(
             (filter) =>
+                filter._operator == null ||
                 filter._operator == AnythinkFilterOperator.oneOf ||
                 filter._operator == AnythinkFilterOperator.equal,
           )) {
         throw ArgumentError(
-          'Combine equality and oneOf with filters on other fields.',
+          'Combine equality, oneOf, and presence filters with conditions on other fields.',
         );
       }
       query[entry.key] = entry.value.map((filter) => filter._value).join(',');
@@ -406,8 +474,15 @@ final class AnythinkRecordPermissions {
       canUpdate = json['update'] as bool,
       canDelete = json['delete'] as bool;
 
+  /// Whether the server reports read access for this record.
   final bool canRead;
+
+  /// Whether the server reports permission to create records in this entity.
   final bool canCreate;
+
+  /// Whether the server reports update access for this record.
   final bool canUpdate;
+
+  /// Whether the server reports delete access for this record.
   final bool canDelete;
 }

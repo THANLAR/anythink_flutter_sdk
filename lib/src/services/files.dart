@@ -1,12 +1,35 @@
 part of '../client.dart';
 
-enum AnythinkFileType { image, video, audio, document }
+/// Categories accepted by the file listing filter.
+enum AnythinkFileType {
+  /// Images.
+  image,
 
+  /// Videos.
+  video,
+
+  /// Audio files.
+  audio,
+
+  /// Documents and files outside the image, video, and audio categories.
+  document,
+}
+
+/// Sort fields accepted by the file listing endpoint.
 enum AnythinkFileSort {
+  /// Sort by numeric file ID.
   id('id'),
+
+  /// Sort by original filename.
   name('original_file_name'),
+
+  /// Sort by size in bytes.
   size('file_size'),
+
+  /// Sort by creation time.
   createdAt('created_at'),
+
+  /// Sort by most recent update time, in the requested direction.
   updatedAt('updated_at');
 
   const AnythinkFileSort(this._wire);
@@ -22,24 +45,59 @@ final class AnythinkFile {
       size = json['file_size'] as int?,
       isPublic = json['is_public'] as bool,
       folderId = json['folder_id'] as int?,
+      description = json['description'] as String?,
+      altText = json['alt_text'] as String?,
+      tags = json['tags'] as String?,
+      customMetadata = json['custom_metadata'] as String?,
       cdnUrl = json['cdn_url'] == null ? null : _httpsUrl(json['cdn_url']),
       mediaCategory = json['media_category'] as String?,
       width = json['width'] as int?,
       height = json['height'] as int?,
       durationSeconds = json['duration_seconds'] as num?;
 
+  /// The record ID used for file operations and file-field attachments.
   final int id;
+
+  /// The original filename supplied on upload.
   final String name;
+
+  /// The media type attached to the file, if reported.
   final String? contentType;
+
+  /// The size in bytes, when known.
   final int? size;
+
+  /// Whether the project exposes the file without authentication.
   final bool isPublic;
 
   /// Folder ID, when present in the response.
   final int? folderId;
+
+  /// Description supplied by the application or project editors.
+  final String? description;
+
+  /// Alternative text for an image, when supplied.
+  final String? altText;
+
+  /// Tags in the server's comma-separated string representation.
+  final String? tags;
+
+  /// Application-defined metadata stored as text.
+  final String? customMetadata;
+
+  /// An HTTPS CDN address supplied by the server, if present.
   final Uri? cdnUrl;
+
+  /// The server's coarse media classification, if present.
   final String? mediaCategory;
+
+  /// Image or video frame width in pixels, when probed.
   final int? width;
+
+  /// Image or video frame height in pixels, when probed.
   final int? height;
+
+  /// Audio or video duration in seconds, when probed.
   final num? durationSeconds;
 }
 
@@ -82,7 +140,10 @@ final class AnythinkFileLink {
     : uri = _httpsUrl(json['url']),
       expiresAt = DateTime.parse(json['expires_at'] as String).toUtc();
 
+  /// The signed HTTPS URL. Treat the full URL as temporary credential material.
   final Uri uri;
+
+  /// The UTC deadline for using the signed URL.
   final DateTime expiresAt;
 }
 
@@ -91,6 +152,8 @@ final class AnythinkFiles {
   AnythinkFiles._(this._client);
   final AnythinkClient _client;
 
+  /// Lists a one-based page of visible files with optional search and sort.
+  /// Use `folderId: 0` to show files outside folders or omit it for all folders.
   Future<AnythinkPage<AnythinkFile>> list({
     int page = 1,
     int? pageSize,
@@ -121,6 +184,7 @@ final class AnythinkFiles {
     );
   }
 
+  /// Reads one file's metadata using the signed-in user's file read permission.
   Future<AnythinkFile> get(int id) async => _decode(
     await _client._request(AnythinkMethod.get, [
       'files',
@@ -152,6 +216,45 @@ final class AnythinkFiles {
         'folder_id': folderId == null ? 0 : _positive(folderId, 'folderId'),
       },
     );
+  }
+
+  /// Updates supplied file metadata under the current user's update permission.
+  ///
+  /// Omitted arguments are left alone. Supply tags as a comma-separated string.
+  /// The server stores [customMetadata] as text, including any JSON you encode.
+  Future<void> updateMetadata(
+    int id, {
+    String? description,
+    String? altText,
+    String? tags,
+    String? customMetadata,
+  }) async {
+    final values = {
+      'description': ?description,
+      'alt_text': ?altText,
+      'tags': ?tags,
+      'custom_metadata': ?customMetadata,
+    };
+    if (values.isEmpty) {
+      throw ArgumentError('Supply at least one metadata field.');
+    }
+    await _client._request(AnythinkMethod.put, [
+      'files',
+      '${_positive(id, 'id')}',
+    ], body: values);
+  }
+
+  /// Queues another file metadata probe under the user's update permission.
+  ///
+  /// Completion means the server accepted the job. Use [get] to read its
+  /// results after the background worker finishes.
+  Future<void> reprobe(int id) async {
+    final response = await _client._request(AnythinkMethod.post, [
+      'files',
+      '${_positive(id, 'id')}',
+      'reprobe',
+    ]);
+    _expectStatus(response, 202);
   }
 
   /// Deletes a file using the active user's file delete permission.

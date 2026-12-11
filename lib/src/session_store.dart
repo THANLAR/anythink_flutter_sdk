@@ -13,11 +13,18 @@ abstract interface class AnythinkSessionStore {
 
 /// In-process storage. Each instance has its own lifetime and set of sessions.
 final class MemorySessionStore implements AnythinkSessionStore {
+  /// Creates an empty in-memory session store.
+  ///
+  /// Reuse the instance to restore a session within the same process.
+  MemorySessionStore();
+
   final _values = <String, String>{};
 
+  /// Reads a value from this instance, or returns null if the key is absent.
   @override
   Future<String?> read(String key) async => _values[key];
 
+  /// Replaces a value in this instance. A null value removes the key.
   @override
   Future<void> write(String key, String? value) async {
     if (value == null) {

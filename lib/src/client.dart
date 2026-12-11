@@ -30,6 +30,11 @@ part 'services/workflows.dart';
 /// [close] when its owner is disposed. Use [AnythinkAuth.signOut] to revoke a
 /// refresh token and clear persisted credentials.
 final class AnythinkClient {
+  /// Creates an independent project client. The default store is in memory.
+  ///
+  /// [requestTimeout] and [maxResponseBytes] bound each HTTP exchange. [refreshSkew]
+  /// controls how early a token is refreshed. [clock] is useful in tests.
+  /// A caller-supplied [httpClient] stays owned by the caller.
   factory AnythinkClient({
     required AnythinkProject project,
     http.Client? httpClient,
@@ -63,6 +68,7 @@ final class AnythinkClient {
 
   AnythinkClient._(this.project, this._transport, this.auth);
 
+  /// The project and API origin to which this client confines requests.
   final AnythinkProject project;
   final ProjectTransport _transport;
 
