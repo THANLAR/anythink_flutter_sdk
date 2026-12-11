@@ -1,0 +1,26 @@
+# Dart and Flutter outputs
+.dart_tool/
+.flutter-plugins-dependencies
+.pub/
+.pub-cache/
+build/
+coverage/
+/doc/api/
+
+# Let consumers resolve the library's dependencies. Keep the example app lockfile.
+/pubspec.lock
+
+# Editor and operating system files
+.DS_Store
+.idea/
+*.iml
+*.log
+*.swp
+
+# Local environment and sandbox settings
+.env
+.env.*
+!.env.example
+!.env.*.example
+sandbox.json
+pubspec_overrides.yaml

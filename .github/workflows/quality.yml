@@ -1,0 +1,99 @@
+name: SDK quality
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dart:
+    name: Dart SDK (${{ matrix.sdk }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ['3.8.0', stable]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1
+        with:
+          sdk: ${{ matrix.sdk }}
+      - run: dart pub get --no-example
+      - if: matrix.sdk == 'stable'
+        run: dart format --output=none --set-exit-if-changed lib test integration_test
+      - run: dart analyze --fatal-infos
+      - run: dart test --reporter expanded
+      - if: matrix.sdk == 'stable'
+        run: dart test --platform chrome --reporter expanded
+      - if: matrix.sdk == 'stable'
+        run: dart test --platform chrome --compiler dart2wasm --reporter expanded
+      - name: Check pub.dev score (Pana)
+        if: matrix.sdk == 'stable'
+        run: |
+          package_snapshot=$(mktemp -d)
+          git archive HEAD | tar -xf - -C "$package_snapshot"
+          dart pub global activate pana 0.23.19
+          # Require the full score when a public homepage or repository is declared.
+          pana_threshold=10
+          if grep -Eq '^(homepage|repository):[[:space:]]*[^[:space:]#]' "$package_snapshot/pubspec.yaml"; then
+            pana_threshold=0
+          fi
+          dart pub global run pana --exit-code-threshold "$pana_threshold" "$package_snapshot"
+      - if: matrix.sdk == 'stable'
+        run: dart doc
+
+  flutter:
+    name: Flutter example (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: Android and web
+            runner: ubuntu-24.04
+          - target: iOS
+            runner: macos-latest
+    defaults:
+      run:
+        working-directory: example
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - if: runner.os == 'Linux'
+        run: dart format --output=none --set-exit-if-changed lib test
+      - if: runner.os == 'Linux'
+        run: flutter analyze --no-pub
+      - if: runner.os == 'Linux'
+        run: flutter test --no-pub --reporter expanded
+      - if: runner.os == 'Linux'
+        run: flutter test --no-pub --platform chrome --reporter expanded
+      - if: runner.os == 'Linux'
+        run: flutter build web --no-pub --wasm
+      - name: Install Android toolchain for Flutter 3.50.1
+        if: runner.os == 'Linux'
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-36" "ndk;28.2.13676358"
+      - if: runner.os == 'Linux'
+        run: flutter build apk --debug --no-pub
+      - if: runner.os == 'macOS'
+        run: flutter build ios --release --no-codesign --no-pub
