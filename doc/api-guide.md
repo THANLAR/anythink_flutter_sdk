@@ -57,6 +57,22 @@ The documented comma-separated range form stays available for comparisons on one
 - **Payments.** Use `getOptions` for provider routing and `getEntitlement` at an intentional point in the app because evaluation can start a trial. Pass `subscriptionId` to `redeemOffer` when the offer targets a specific subscription. For Apple, capture the initiating user's numeric ID and use it as `expectedUserId` for verification or restore. Bind StoreKit's `appAccountToken` to that user's `gid` when initiating the purchase. Check `grantsAccess` on the verification result. [Entitlements](https://docs.anythink.cloud/guides/payments/offers-trials-and-entitlements) · [Apple verification](https://docs.anythink.cloud/guides/payments/apple-in-app-purchases)
 - **Push.** Get the VAPID public key with `getVapidPublicKey` before subscribing in the browser. Register the resulting web push token or an FCM token under the current session. Use the signed notification ID for an action receipt. Device ownership can conflict after an account switch. The SDK surfaces the conflict for app handling. [Push roles and routes](https://docs.anythink.cloud/guides/workflows/push-notifications)
 
+## Teams and groups
+
+Use the signed-in project user's session for team self-service. An emailed invitation may be previewed anonymously with `client.groups.previewInvite(token)`; accepting it requires a matching authenticated account. Never log invite tokens or join codes.
+
+```dart
+final memberships = await client.groups.listMine();
+final result = await client.groups.join(code);
+if (result.isJoined) {
+  // Refresh team data and membership.
+} else if (result.isPendingApproval) {
+  // Show a pending request, not access to team data.
+}
+```
+
+Group managers can use `listMembers`, `inviteByEmail`, `createJoinCode`, `listInvites`, `approveRequest`, `declineRequest`, `revokeInvite`, `updateMemberRole`, and `removeMember`. The current user can list, accept, decline and withdraw their own invitations/requests. Treat permission flags as UI hints only; the server authorizes each request. Creating a code may revoke an existing code. Project-wide group creation, deletion and direct member insertion remain operator responsibilities.
+
 ## Errors and dependency injection
 
 Catch `AnythinkException` and use `kind`, `statusCode`, `traceId`, and `retryAfter` for app feedback. A `403` can indicate permissions or quota. A record `404` can mean it is absent or hidden. Transport, malformed-protocol, and storage failures have distinct error kinds. Exceptions omit credentials, request URLs, and response text. Application decoders can also throw their own validation errors. [REST error semantics](https://docs.anythink.cloud/reference/rest-api#errors)

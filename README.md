@@ -1,6 +1,6 @@
 # Anythink SDK for Dart and Flutter
 
-An **unofficial**, community-maintained SDK for the Anythink project REST API. It provides project-user sessions, typed record queries, files, search, workflow triggers, user-owned integrations, subscriber payments, and push actions. The library requires Dart 3.8 or later.
+An **unofficial**, community-maintained SDK for the Anythink project REST API. It provides project-user sessions, typed record queries, teams, files, search, workflow triggers, user-owned integrations, subscriber payments, and push actions. The library requires Dart 3.8 or later.
 
 Live API verification was blocked because activating an Anythink project requires payment. The release was tested with local API fixtures and an offline Flutter example. [Release readiness](doc/release-readiness.md)
 
@@ -54,6 +54,10 @@ Future<List<AnythinkJson>> readOpenTasks({
 ```
 
 Use a project user whose app role has API access and `tasks:read`. Keep credentials out of app configuration. For an interactive app, create one client for the app session, listen to `auth.sessionChanges` for UI state, and call `auth.signOut()` on the user's sign-out action. To persist sessions, supply an OS-backed store and call `auth.restore()` at startup. [Session and storage guide](doc/api-guide.md#project-configuration-and-sessions)
+
+## Teams and groups
+
+After signing in, use `client.groups.listMine()` to read the current user's membership roles. To join a team using a code, call `client.groups.join(code)` and distinguish `isJoined` from `isPendingApproval`. Group managers can invite members, manage roles, and approve requests where authorized by the server. [Teams guide](doc/api-guide.md#teams-and-groups)
 
 ## Documentation and review
 

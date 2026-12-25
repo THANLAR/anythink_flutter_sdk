@@ -13,6 +13,7 @@ part 'auth/auth.dart';
 part 'auth/session_tokens.dart';
 part 'pagination.dart';
 part 'services/files.dart';
+part 'services/groups.dart';
 part 'services/integrations.dart';
 part 'services/payments.dart';
 part 'services/push.dart';
@@ -77,6 +78,9 @@ final class AnythinkClient {
 
   /// Typed and dynamic access to project-defined entities.
   late final records = AnythinkRecords._(this);
+
+  /// Project-user team memberships, invitations, and delegated management.
+  late final groups = AnythinkGroups._(this);
 
   /// File metadata, multipart uploads, and signed download links.
   late final files = AnythinkFiles._(this);

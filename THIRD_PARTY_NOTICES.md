@@ -6,6 +6,8 @@ This independent SDK uses the Anythink CLI and TypeScript SDK as implementation 
 
 Source revision: https://github.com/anythink-cloud/anythink-cli/tree/3b793cf800d47255a8e56b0840859ccf05174016
 
+Additional group contract revision: https://github.com/anythink-cloud/anythink-cli/tree/14f13c2c25682b879324f08fd178e068ab2c4f4f
+
 MIT License
 
 Copyright (c) 2026 Anythink

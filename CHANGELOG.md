@@ -1,3 +1,12 @@
+## 0.3.0
+
+- Add project-user team memberships and delegated group management through `client.groups`.
+- Support emailed invitations, anonymous invitation-token previews, join codes, approval requests, and membership-role updates.
+- Distinguish pending approval from an active membership, preserve redacted user fields, and keep operator-only group administration outside the mobile SDK.
+- Update API guides and fixture-based contract tests against the Anythink CLI revision `14f13c2c`.
+
+Live API verification still requires a paid Anythink project; this release uses mocked wire-contract tests.
+
 ## 0.2.0
 
 - Document the full public API, including enum values, error kinds, result fields, constructors, and session and payment behavior. CI now enforces 100% coverage using Pana.
