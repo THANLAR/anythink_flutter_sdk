@@ -130,7 +130,7 @@ void main() {
                           )
                           .length ==
                       1
-                  ? {}
+                  ? <String, Object?>{}
                   : {'role_id': 3},
             );
             return _json(_member);
@@ -238,6 +238,14 @@ void main() {
       expect(() => client.groups.listMembers(0), throwsArgumentError);
       expect(
         () => client.groups.inviteByEmail(7, email: ' ', roleId: 3),
+        throwsArgumentError,
+      );
+      await expectLater(
+        client.groups.previewInvite('../private'),
+        throwsArgumentError,
+      );
+      await expectLater(
+        client.groups.acceptInviteToken('path%2Fsegment'),
         throwsArgumentError,
       );
       expect(requests, 4);
